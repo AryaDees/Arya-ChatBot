@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arya ChatBot</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        /* GLOBAL STYLE */
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* PEMBATAS FOTO */
+        .message-in img {
+            max-width: 100%;
+            /* Agar gambar tidak keluar chat bubble */
+            border-radius: 10px;
+            /* Sudut melengkung */
+            margin-top: 10px;
+            /* Jarak dari teks */
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            /* Bayangan halus */
+        }
+
+        /* HEADER*/
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .avatar-bot {
+            width: 45px;
+            height: 45px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #764ba2;
+            font-size: 24px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* AREA CHAT */
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        /* BUBBLE CHAT */
+        .message {
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.6;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Pesan Bot (Kiri, Putih) */
+        .message-in {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Pesan User (Kanan, Biru Modern) */
+        .message-out {
+            align-self: flex-end;
+            background: #4a90e2;
+            /* Biru Modern */
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* AREA INPUT (Floating) */
+        .input-area {
+            background: white;
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-control {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 30px;
+            padding: 12px 25px;
+            font-size: 15px;
+        }
+
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #764ba2;
+            background: white;
+        }
+
+        .btn-send {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .btn-send:hover {
+            transform: scale(1.1);
+        }
+
+        /* LOADING ANIMATION */
+        .typing {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 20px;
+            width: fit-content;
+            margin-bottom: 10px;
+            display: none;
+            /* Hidden by default */
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #bbb;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* FORMATTING TEKS AI*/
+        .message-in pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin-top: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .message-in code {
+            background: #f0f0f0;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #d63384;
+        }
+
+        .message-in pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        .message-in ul,
+        .message-in ol {
+            margin-left: 20px;
+        }
+
+        .message-in p {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-header">
+        <div class="avatar-bot"><i class="bi bi-stars"></i></div>
+        <div>
+            <h5 class="m-0 fw-bold">Arya Dwi Santoso ChatBot</h5>
+            <small style="opacity: 0.9;">Powered by Google • 2.5 Flash</small>
+        </div>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="message message-in">
+            Halo! Saya asisten yang dibuat Arya Dwi Santoso dan siap membantu anda.<br>
+            Ada yang bisa saya bantu hari ini?
+        </div>
+    </div>
+
+    <div class="container px-4">
+        <div class="typing" id="loadingIndicator">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" class="form-control" placeholder="Ketik pertanyaan disini..."
+            autocomplete="off">
+        <button class="btn btn-primary btn-send" onclick="sendMessage()">
+            <i class="bi bi-send-fill fs-5"></i>
+        </button>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        // Enter untuk kirim
+        userInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // 1. Tampilkan Pesan User
+            appendMessage(text, 'message-out');
+            userInput.value = '';
+
+            // 2. Munculkan Loading
+            loadingIndicator.style.display = 'flex';
+            scrollToBottom();
+
+            try {
+                // 3. Kirim ke Server
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text })
+                });
+                const data = await res.json();
+
+                // 4. Sembunyikan Loading
+                loadingIndicator.style.display = 'none';
+
+                // 5. Tampilkan Jawaban AI (Diproses oleh Marked.js)
+                // marked.parse() mengubah teks biasa jadi HTML rapi (bold, code block, dll)
+                const formattedText = marked.parse(data.reply);
+                appendMessage(formattedText, 'message-in', true);
+
+            } catch (err) {
+                loadingIndicator.style.display = 'none';
+                appendMessage("Maaf, koneksi terputus.", 'message-in');
+            }
+        }
+
+        function appendMessage(text, className, isHTML = false) {
+            const div = document.createElement('div');
+            div.className = `message ${className}`;
+
+            // Jika pesan dari AI (HTML), gunakan innerHTML. Jika user, innerText (biar aman)
+            if (isHTML) {
+                div.innerHTML = text;
+            } else {
+                div.innerText = text;
+            }
+
+            chatBox.appendChild(div);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            // Scroll otomatis ke paling bawah
+            setTimeout(() => {
+                chatBox.scrollTop = chatBox.scrollHeight;
+                window.scrollTo(0, document.body.scrollHeight);
+            }, 50);
+        }
+    </script>
+
+</body>
+
+</html>
